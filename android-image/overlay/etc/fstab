@@ -1,0 +1,5 @@
+# android-player rootfs fstab (consumed by /sbin/android-fstab)
+# fs_type    mount_point   type    options
+binderfs     /dev/binderfs binderfs defaults
+tmpfs        /data         tmpfs    defaults,nosuid,nodev
+tmpfs        /cache        tmpfs    defaults,nosuid,nodev

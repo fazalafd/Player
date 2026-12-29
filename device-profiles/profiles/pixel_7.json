@@ -1,0 +1,26 @@
+{
+  "id": "pixel_7",
+  "name": "Google Pixel 7",
+  "brand": "google",
+  "manufacturer": "Google",
+  "model": "Pixel 7",
+  "device": "panther",
+  "product": "panther",
+  "board": "panther",
+  "android_version": "13",
+  "api_level": 33,
+  "build_id": "TD1A.220804.009",
+  "display": {
+    "width": 1080,
+    "height": 2400,
+    "dpi": 480,
+    "refresh_hz": 90,
+    "orientation": "portrait"
+  },
+  "mac_oui": "38:A4:D3",
+  "device_secret": "9b8a7d6e5f4c3b2a190817161514131211100f0e0d0c0b0a0908070605040302",
+  "source_notes": [
+    "Resolution 1080x2400, 480 dpi, 90 Hz: contracts/tests/instance-config.example.json pixel_7 block (Phase 0 contract example)",
+    "Device codename panther: Pixel 7"
+  ]
+}

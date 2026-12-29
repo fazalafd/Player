@@ -1,0 +1,21 @@
+# Build / generated outputs — rebuildable, never in git
+**/target/
+node_modules/
+packager/out/
+packager/*.sqsh
+android-image/rootfs/
+android-image/output/
+tests-bench/report/
+proxy-net/backends/
+proxy-net/states/
+*.sqsh
+*.deb
+*.tar.gz
+.hermes/
+gpu-bridge/*.o
+gpu-bridge/*.so
+gpu-bridge/test_smoke
+device-profiles/state/
+android-image/output/*.squashfs
+__pycache__/
+*.pyc

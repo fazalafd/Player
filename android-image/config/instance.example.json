@@ -1,0 +1,24 @@
+{
+  "instance_id": "",
+  "mode": "headless",
+  "profile_id": "pixel_7_default",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "refresh_hz": 90,
+  "cpu": { "cores": 4, "percent": 500 },
+  "ram": { "max_mb": 2048, "swappiness": 10 },
+  "proxy": { "type": "none" },
+  "auto_freeze": false,
+  "auto_freeze_ms": 0,
+  "mobile": {
+    "model_preset": "pixel_7",
+    "width": 1080,
+    "height": 2400,
+    "dpi": 480,
+    "refresh_hz": 90,
+    "orientation": "portrait",
+    "match_proxy_locale": false
+  },
+  "timezone": "UTC",
+  "locale": "en_US"
+}

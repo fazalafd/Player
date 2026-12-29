@@ -1,0 +1,226 @@
+syntax = "proto3";
+
+package android.player.daemon;
+
+option java_package = "com.android.player.daemon";
+option java_outer_classname = "DaemonApi";
+option go_package = "android/player/daemon";
+
+// Lightweight Tabbed Android Player — daemon IPC contract.
+//
+// Transport: gRPC over a Unix domain socket
+//   (e.g. /run/android-player/daemon.sock). Every RPC below is a unary call;
+//   the daemon is single-owner per instance and serializes mutating calls
+//   per instance_id.
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum InstanceMode {
+  INSTANCE_MODE_UNSPECIFIED = 0;
+  INSTANCE_MODE_PHONE = 1;       // handset form factor
+  INSTANCE_MODE_TABLET = 2;      // tablet form factor
+  INSTANCE_MODE_WINDOWED = 3;    // windowed desktop mode
+  INSTANCE_MODE_FULLSCREEN = 4;  // exclusive fullscreen
+  INSTANCE_MODE_HEADLESS = 5;    // no display output
+}
+
+enum InstanceState {
+  INSTANCE_STATE_UNKNOWN = 0;
+  INSTANCE_STATE_CREATED = 1;    // created, not yet started
+  INSTANCE_STATE_RUNNING = 2;    // running, rendering frames
+  INSTANCE_STATE_FROZEN = 3;     // frozen (auto_freeze or FreezeInstance)
+  INSTANCE_STATE_DESTROYED = 4;  // torn down
+  INSTANCE_STATE_ERROR = 5;      // fatal error, see logs
+}
+
+enum Orientation {
+  ORIENTATION_UNSPECIFIED = 0;
+  ORIENTATION_PORTRAIT = 1;
+  ORIENTATION_LANDSCAPE = 2;
+  ORIENTATION_REVERSE_PORTRAIT = 3;
+  ORIENTATION_REVERSE_LANDSCAPE = 4;
+}
+
+enum ProxyType {
+  PROXY_TYPE_NONE = 0;
+  PROXY_TYPE_HTTP = 1;
+  PROXY_TYPE_HTTPS = 2;
+  PROXY_TYPE_SOCKS4 = 3;
+  PROXY_TYPE_SOCKS5 = 4;
+  PROXY_TYPE_SOCKS5_PASSWORD = 5;
+}
+
+enum DnsMode {
+  DNS_MODE_SYSTEM = 0;
+  DNS_MODE_PROXY = 1;
+  DNS_MODE_CUSTOM = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Proxy configuration (mirrors schemas/instance-config.json "proxy")
+// ---------------------------------------------------------------------------
+
+message ProxyConfig {
+  ProxyType type = 1;            // none/http/https/socks4/socks5/socks5-password
+  string host = 2;               // proxy hostname or IP
+  int32 port = 3;                // proxy port (1..65535)
+  string username = 4;           // optional, empty when unused
+  string password = 5;           // optional, empty when unused
+  DnsMode dns_mode = 6;          // system/proxy/custom
+  bool kill_switch = 7;          // block all traffic when proxy is down
+}
+
+// ---------------------------------------------------------------------------
+// Resource limits
+// ---------------------------------------------------------------------------
+
+message CpuLimit {
+  int32 cores = 1;               // pinned core count (0 = unbounded)
+  int32 percent = 2;             // CPU time quota in permille (0 = unbounded)
+}
+
+message RamLimit {
+  int32 max_mb = 1;              // hard ceiling in MiB (0 = unbounded)
+  int32 swappiness = 2;          // cgroup swappiness 0..100
+}
+
+// ---------------------------------------------------------------------------
+// Mobile profile (mirrors schemas/instance-config.json "mobile")
+// ---------------------------------------------------------------------------
+
+message MobileProfile {
+  string model_preset = 1;       // e.g. "pixel_7", "samsung_s23", "generic"
+  int32 width = 2;               // display width in px
+  int32 height = 3;              // display height in px
+  int32 dpi = 4;                 // logical density dpi
+  int32 refresh_hz = 5;          // refresh rate in Hz
+  Orientation orientation = 6;   // initial orientation
+  bool match_proxy_locale = 7;   // match system locale to proxy exit country
+}
+
+// ---------------------------------------------------------------------------
+// Size / geometry
+// ---------------------------------------------------------------------------
+
+message Size {
+  int32 width = 1;
+  int32 height = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Instance configuration
+// ---------------------------------------------------------------------------
+
+message InstanceConfig {
+  string instance_id = 1;        // daemon-assigned; empty on create
+  InstanceMode mode = 2;
+  string profile_id = 3;         // named mobile profile reference
+  Size resolution = 4;           // initial buffer resolution
+  int32 dpi = 5;                 // logical density
+  int32 refresh_hz = 6;          // refresh rate
+  CpuLimit cpu = 7;              // CPU limits
+  RamLimit ram = 8;              // RAM limits
+  ProxyConfig proxy = 9;         // proxy configuration
+  bool auto_freeze = 10;         // freeze after auto_freeze_ms idle
+  int32 auto_freeze_ms = 11;     // idle ms before auto freeze (0 = disabled)
+  MobileProfile mobile = 12;     // mobile form-factor overrides
+}
+
+// ---------------------------------------------------------------------------
+// Request / response messages
+// ---------------------------------------------------------------------------
+
+message CreateInstanceRequest {
+  InstanceConfig config = 1;
+}
+
+message CreateInstanceResponse {
+  string instance_id = 1;
+  InstanceState state = 2;
+}
+
+message StartInstanceRequest {
+  string instance_id = 1;
+}
+
+message StartInstanceResponse {
+  InstanceState state = 1;
+}
+
+message FreezeInstanceRequest {
+  string instance_id = 1;
+}
+
+message FreezeInstanceResponse {
+  InstanceState state = 1;
+}
+
+message ResumeInstanceRequest {
+  string instance_id = 1;
+}
+
+message ResumeInstanceResponse {
+  InstanceState state = 1;
+}
+
+message DestroyInstanceRequest {
+  string instance_id = 1;
+  bool force = 2;                // kill even if running/frozen
+}
+
+message DestroyInstanceResponse {
+  bool ok = 1;
+}
+
+message SetProxyRequest {
+  string instance_id = 1;
+  ProxyConfig proxy = 2;
+}
+
+message SetProxyResponse {
+  bool ok = 1;
+}
+
+message SetProfileRequest {
+  string instance_id = 1;
+  string profile_id = 2;
+  MobileProfile mobile = 3;      // inline profile overrides
+}
+
+message SetProfileResponse {
+  bool ok = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Query
+// ---------------------------------------------------------------------------
+
+message InstanceInfo {
+  string instance_id = 1;
+  InstanceState state = 2;
+  InstanceConfig config = 3;
+  int64 uptime_ms = 4;
+}
+
+message ListInstancesRequest {}
+
+message ListInstancesResponse {
+  repeated InstanceInfo instances = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Service
+// ---------------------------------------------------------------------------
+
+service AndroidPlayerDaemon {
+  rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
+  rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse);
+  rpc FreezeInstance(FreezeInstanceRequest) returns (FreezeInstanceResponse);
+  rpc ResumeInstance(ResumeInstanceRequest) returns (ResumeInstanceResponse);
+  rpc DestroyInstance(DestroyInstanceRequest) returns (DestroyInstanceResponse);
+  rpc SetProxy(SetProxyRequest) returns (SetProxyResponse);
+  rpc SetProfile(SetProfileRequest) returns (SetProfileResponse);
+  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse);
+}

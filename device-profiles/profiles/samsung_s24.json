@@ -1,0 +1,27 @@
+{
+  "id": "samsung_s24",
+  "name": "Samsung Galaxy S24",
+  "brand": "samsung",
+  "manufacturer": "Samsung Electronics",
+  "model": "Galaxy S24",
+  "device": "e1q",
+  "product": "e1q",
+  "board": "e1q",
+  "android_version": "14",
+  "api_level": 34,
+  "build_id": "UP1A.221005.002",
+  "display": {
+    "width": 1080,
+    "height": 2340,
+    "dpi": 480,
+    "refresh_hz": 120,
+    "orientation": "portrait"
+  },
+  "mac_oui": "00:12:FB",
+  "device_secret": "f1d2c3b4a5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f80",
+  "source_notes": [
+    "Resolution 1080x2340 (~416 ppi), 120 Hz: GSMArena/DXOMark Samsung Galaxy S24 specs",
+    "Logical density 480 dpi: deviceinfo.app Galaxy S24 screen density",
+    "International SM-S921B (Exynos 2400); build id representative"
+  ]
+}

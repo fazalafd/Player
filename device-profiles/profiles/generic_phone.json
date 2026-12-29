@@ -1,0 +1,25 @@
+{
+  "id": "generic_phone",
+  "name": "Generic Android Phone",
+  "brand": "generic",
+  "manufacturer": "Generic",
+  "model": "Android Phone",
+  "device": "generic_arm64",
+  "product": "generic_arm64",
+  "board": "generic_arm64",
+  "android_version": "14",
+  "api_level": 34,
+  "build_id": "eng.build",
+  "display": {
+    "width": 1080,
+    "height": 2160,
+    "dpi": 420,
+    "refresh_hz": 60,
+    "orientation": "portrait"
+  },
+  "mac_oui": "52:54:00",
+  "device_secret": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+  "source_notes": [
+    "Representative generic handset profile; resolution/DPI/refresh within contracts/schemas/instance-config.json ranges"
+  ]
+}

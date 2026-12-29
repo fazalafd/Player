@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://android-player.example/contracts/schemas/instance-config.json",
+  "title": "Lightweight Tabbed Android Player - Instance Configuration",
+  "description": "Configuration for a single tabbed Android player instance. Mirrors proto/daemon-api.proto (InstanceConfig) and ABI headers abi/display-shm.h, abi/input-event.h.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "profile_id"],
+  "properties": {
+    "instance_id": {
+      "type": "string",
+      "description": "Daemon-assigned instance id; must be empty or omitted on create."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["phone", "tablet", "windowed", "fullscreen", "headless"],
+      "description": "Instance form factor / display mode."
+    },
+    "profile_id": {
+      "type": "string",
+      "description": "Reference to a named mobile profile.",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_-]{1,64}$"
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 16, "maximum": 7680 },
+        "height": { "type": "integer", "minimum": 16, "maximum": 4320 }
+      },
+      "description": "Initial buffer resolution in pixels."
+    },
+    "dpi": {
+      "type": "integer",
+      "minimum": 40,
+      "maximum": 640,
+      "description": "Logical density in dpi."
+    },
+    "refresh_hz": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 240,
+      "description": "Refresh rate in Hz."
+    },
+    "cpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cores": { "type": "integer", "minimum": 0, "maximum": 256,
+                   "description": "Pinned core count (0 = unbounded)" },
+        "percent": { "type": "integer", "minimum": 0, "maximum": 1000,
+                     "description": "CPU time quota in permille (0 = unbounded)" }
+      },
+      "description": "CPU limits."
+    },
+    "ram": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_mb": { "type": "integer", "minimum": 0, "maximum": 1048576,
+                    "description": "Hard memory ceiling in MiB (0 = unbounded)" },
+        "swappiness": { "type": "integer", "minimum": 0, "maximum": 100,
+                        "description": "cgroup swappiness 0..100" }
+      },
+      "description": "RAM limits."
+    },
+    "proxy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["none", "http", "https", "socks4", "socks5", "socks5-password"],
+          "description": "Proxy type."
+        },
+        "host": {
+          "type": "string",
+          "description": "Proxy hostname or IP.",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Proxy port."
+        },
+        "username": {
+          "type": "string",
+          "description": "Optional proxy username."
+        },
+        "password": {
+          "type": "string",
+          "description": "Optional proxy password (redacted in logs)."
+        },
+        "dns_mode": {
+          "type": "string",
+          "enum": ["system", "proxy", "custom"],
+          "description": "DNS resolution mode."
+        },
+        "kill_switch": {
+          "type": "boolean",
+          "description": "Block all traffic when the proxy is down."
+        }
+      },
+      "description": "Proxy configuration."
+    },
+    "auto_freeze": {
+      "type": "boolean",
+      "description": "Freeze the instance after auto_freeze_ms idle."
+    },
+    "auto_freeze_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Idle milliseconds before auto freeze (0 = disabled)."
+    },
+    "mobile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model_preset": {
+          "type": "string",
+          "description": "Device model preset, e.g. pixel_7, samsung_s23, generic."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 7680,
+          "description": "Display width in px."
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 4320,
+          "description": "Display height in px."
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 640,
+          "description": "Logical density in dpi."
+        },
+        "refresh_hz": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 240,
+          "description": "Refresh rate in Hz."
+        },
+        "orientation": {
+          "type": "string",
+          "enum": ["portrait", "landscape", "reverse-portrait", "reverse-landscape"],
+          "description": "Initial orientation."
+        },
+        "match_proxy_locale": {
+          "type": "boolean",
+          "description": "Match system locale to proxy exit country."
+        }
+      },
+      "description": "Mobile form-factor overrides."
+    }
+  }
+}

@@ -1,0 +1,25 @@
+#!/bin/sh
+# /sbin/init — minimal Android-userland init for the stripped x86_64 player rootfs.
+# Mounts filesystems, runs the Android-player boot stage (binderfs + property
+# injection), sets sys.boot_completed=1, then idles (headless).
+set -eu
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /dev/pts /run /var/run /data /cache /system /vendor /compatibility /android-config
+mount -t devpts devpts /dev/pts 2>/dev/null || true
+
+# Apply fstab-style entries (binderfs, tmpfs) if the helper exists.
+if [ -x /sbin/android-fstab ]; then /sbin/android-fstab mount || true; fi
+
+# Android-player boot stage: binderfs device nodes, ashmem compat, property injection.
+if [ -x /etc/init/android-player/boot.sh ]; then /etc/init/android-player/boot.sh || true; fi
+
+# Signal userspace readiness (gate: sys.boot_completed=1).
+/sbin/setprop sys.boot_completed 1 2>/dev/null || true
+
+# Headless: idle forever. Replace with the Android player daemon when present.
+while sleep 3600; do :; done

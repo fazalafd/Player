@@ -1,0 +1,17 @@
+#!/bin/sh
+# setprop <name> <value> — write an Android system property.
+# ro.* properties are read-only once they exist (set at first boot by the
+# android-prop-injector). sys.* and persist.* are always writable.
+set -eu
+ROOT="${ROOT:-/}"
+PROP_DATA="${ROOT}/data/property"
+name="${1:-}"; value="${2:-}"
+[ -n "$name" ] || { echo "usage: setprop <name> <value>" >&2; exit 2; }
+mkdir -p "$PROP_DATA"
+case "$name" in
+  ro.*) if [ -e "$PROP_DATA/$name" ]; then
+          echo "setprop: $name is read-only" >&2; exit 1
+        fi ;;
+esac
+printf '%s' "$value" > "$PROP_DATA/$name"
+exit 0

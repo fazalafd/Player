@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/generated/capability.json",
+  "identifier": "default",
+  "description": "Default capability for the host UI window",
+  "permissions": ["core:default"],
+  "windows": ["main"]
+}

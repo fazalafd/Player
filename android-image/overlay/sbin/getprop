@@ -1,0 +1,11 @@
+#!/bin/sh
+# getprop <name> — read an Android system property from /data/property.
+set -eu
+ROOT="${ROOT:-/}"
+PROP_DATA="${ROOT}/data/property"
+name="${1:-}"
+if [ -z "$name" ]; then
+  echo "usage: getprop <name>" >&2; exit 2
+fi
+cat "$PROP_DATA/$name" 2>/dev/null || true
+exit 0

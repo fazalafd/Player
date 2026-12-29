@@ -1,0 +1,27 @@
+{
+  "id": "pixel_8",
+  "name": "Google Pixel 8",
+  "brand": "google",
+  "manufacturer": "Google",
+  "model": "Pixel 8",
+  "device": "felix",
+  "product": "felix",
+  "board": "felix",
+  "android_version": "13",
+  "api_level": 33,
+  "build_id": "TP1A.220804.009",
+  "display": {
+    "width": 1080,
+    "height": 2400,
+    "dpi": 480,
+    "refresh_hz": 120,
+    "orientation": "portrait"
+  },
+  "mac_oui": "38:A4:D3",
+  "device_secret": "c7e3a192f4d8b601e5f9a2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3",
+  "source_notes": [
+    "Resolution 1080x2400 (~428 ppi), 60-120 Hz: Google Store Pixel 8 specs",
+    "Logical density 480 dpi: Android density bucket matching contracts/tests/instance-config.example.json pixel_7 block",
+    "Build id representative; fingerprint hash segment regenerated deterministically by the identity engine"
+  ]
+}

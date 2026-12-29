@@ -1,0 +1,24 @@
+#!/bin/sh
+# android-fstab — minimal fstab consumer for the player rootfs.
+# Entries (one per line, fields: fs_type mount_point type options):
+#   binderfs /dev/binderfs binderfs defaults
+#   tmpfs    /data         tmpfs    defaults
+#   tmpfs    /cache        tmpfs    defaults
+set -eu
+FSTAB="${1:-/etc/fstab}"
+action="${2:-mount}"
+[ -f "$FSTAB" ] || exit 0
+while read -r fs mp type opts rest; do
+  [ -n "$fs" ] || continue
+  case "$fs" in \#*) continue ;; esac
+  mkdir -p "$mp"
+  case "$action" in
+    mount)
+      if ! mountpoint -q "$mp" 2>/dev/null; then
+        mount -t "$type" "$fs" "$mp" -o "$opts" 2>/dev/null || true
+      fi
+      ;;
+    umount) umount "$mp" 2>/dev/null || true ;;
+  esac
+done < "$FSTAB"
+exit 0

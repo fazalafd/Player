@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schemas.tauri.dev/config/2",
+  "productName": "Lightweight Tabbed Android Player",
+  "version": "0.1.0",
+  "identifier": "com.androidplayer.host",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Lightweight Tabbed Android Player",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 800,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb"],
+    "icon": [],
+    "category": "Utility",
+    "shortDescription": "Native tabbed Android player host"
+  }
+}

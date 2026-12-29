@@ -1,0 +1,137 @@
+#!/bin/sh
+# android-prop-injector — boot-time per-instance identity injection.
+#
+# Reads /android-config/instance.json (override via INSTANCE_CONFIG) and
+# injects Android system properties into /data/property (persisted across
+# reboots when /data is a persistent partition; tmpfs otherwise).
+#
+# Properties set (ro.* are read-only after first boot):
+#   ro.product.model / .brand / .device / .manufacturer / .name
+#   ro.build.fingerprint / .product / .tags / .type
+#   ro.product.cpu.abilist (optional ARM translation hook, see tab-enable-arm-translation.sh)
+#   persist.android_id, persist.sys.timezone, persist.sys.locale
+#   sys.boot_completed=1 (set last, signals init/userspace is up)
+#
+# Idempotent: ro.* properties already present in /data/property are never
+# overwritten, so a reboot keeps the instance identity stable.
+set -eu
+
+ROOT="${ROOT:-/}"
+PROP_DATA="${ROOT}/data/property"
+INSTANCE_CONFIG="${INSTANCE_CONFIG:-/android-config/instance.json}"
+
+mkdir -p "$PROP_DATA"
+
+# --- helpers ---------------------------------------------------------------
+
+set_prop() {
+  # set_prop <name> <value> [ro]
+  local name="$1" value="$2" is_ro="${3:-}"
+  if [ "$is_ro" = "ro" ] && [ -e "$PROP_DATA/$name" ]; then
+    return 0                      # ro.* already persisted: keep stable identity
+  fi
+  # ro.* may only be set once (before first boot); persist.*/sys.* always writable
+  case "$name" in
+    ro.*) if [ -e "$PROP_DATA/$name" ]; then return 0; fi ;;
+  esac
+  printf '%s' "$value" > "$PROP_DATA/$name"
+}
+
+get_prop() { cat "$PROP_DATA/$1" 2>/dev/null || true; }
+
+json_str() {
+  # json_str <file> <dot.path> — extract a string field with jq, empty if missing
+  jq -r "path($1) // empty | getpath(path($1)) // \"\"" "$2" 2>/dev/null || true
+}
+
+# --- load instance config --------------------------------------------------
+
+MODEL_PRESET="generic"
+MODEL_WIDTH=1080; MODEL_HEIGHT=2400; MODEL_DPI=480; MODEL_REFRESH=90
+MODEL_ORIENTATION="portrait"
+INSTANCE_MODE="headless"
+INSTANCE_ID="android-player-0"
+PROFILE_ID="default"
+
+if [ -f "$INSTANCE_CONFIG" ]; then
+  INSTANCE_ID="$(json_str '.instance_id' "$INSTANCE_CONFIG")"
+  [ -n "$INSTANCE_ID" ] || INSTANCE_ID="android-player-0"
+  INSTANCE_MODE="$(json_str '.mode' "$INSTANCE_CONFIG")"
+  [ -n "$INSTANCE_MODE" ] || INSTANCE_MODE="headless"
+  PROFILE_ID="$(json_str '.profile_id' "$INSTANCE_CONFIG")"
+  [ -n "$PROFILE_ID" ] || PROFILE_ID="default"
+  if [ -f "$INSTANCE_CONFIG" ] && jq -e '.mobile' "$INSTANCE_CONFIG" >/dev/null 2>&1; then
+    MODEL_PRESET="$(jq -r '.mobile.model_preset // "generic"' "$INSTANCE_CONFIG")"
+    MODEL_WIDTH="$(jq -r '.mobile.width // 1080' "$INSTANCE_CONFIG")"
+    MODEL_HEIGHT="$(jq -r '.mobile.height // 2400' "$INSTANCE_CONFIG")"
+    MODEL_DPI="$(jq -r '.mobile.dpi // 480' "$INSTANCE_CONFIG")"
+    MODEL_REFRESH="$(jq -r '.mobile.refresh_hz // 90' "$INSTANCE_CONFIG")"
+    MODEL_ORIENTATION="$(jq -r '.mobile.orientation // "portrait"' "$INSTANCE_CONFIG")"
+  fi
+fi
+
+# --- model preset defaults (ro.product.* / ro.build.*) ---------------------
+
+case "$MODEL_PRESET" in
+  pixel_7)
+    PRODUCT_MODEL="Pixel 7"; PRODUCT_BRAND="google"; PRODUCT_DEVICE="panther"
+    PRODUCT_MANUFACTURER="Google"; PRODUCT_NAME="panther"
+    BUILD_FINGERPRINT="google/panther/panther:14/UQ1A.231205.015/10670013:user/release-keys"
+    ;;
+  samsung_s23)
+    PRODUCT_MODEL="SM-S911B"; PRODUCT_BRAND="samsung"; PRODUCT_DEVICE="s23"
+    PRODUCT_MANUFACTURER="samsung"; PRODUCT_NAME="s23"
+    BUILD_FINGERPRINT="samsung/s23/s23:14/UP1A.231205.015/9999999:user/release-keys"
+    ;;
+  generic|*)
+    PRODUCT_MODEL="Android Player"; PRODUCT_BRAND="Android"; PRODUCT_DEVICE="generic_x86_64"
+    PRODUCT_MANUFACTURER="Android"; PRODUCT_NAME="generic_x86_64"
+    BUILD_FINGERPRINT="android/generic_x86_64/generic_x86_64:14/UP1A.231205.015/9999999:user/release-keys"
+    ;;
+esac
+
+ANDROID_ID="$(get_prop persist.android_id)"
+[ -n "$ANDROID_ID" ] || ANDROID_ID="$(cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d '-' || printf '0000000000000000')"
+ANDROID_ID="$(printf '%.16s' "$ANDROID_ID")"
+
+TIMEZONE="$(jq -r '.timezone // "UTC"' "$INSTANCE_CONFIG" 2>/dev/null || printf UTC)"
+LOCALE="$(jq -r '.locale // "en_US"' "$INSTANCE_CONFIG" 2>/dev/null || printf en_US)"
+
+# --- inject ----------------------------------------------------------------
+
+set_prop ro.product.model     "$PRODUCT_MODEL" ro
+set_prop ro.product.brand     "$PRODUCT_BRAND" ro
+set_prop ro.product.device    "$PRODUCT_DEVICE" ro
+set_prop ro.product.manufacturer "$PRODUCT_MANUFACTURER" ro
+set_prop ro.product.name      "$PRODUCT_NAME" ro
+set_prop ro.build.fingerprint "$BUILD_FINGERPRINT" ro
+set_prop ro.build.product     "$PRODUCT_DEVICE" ro
+set_prop ro.build.tags        "release-keys" ro
+set_prop ro.build.type        "user" ro
+set_prop ro.product.mode      "$INSTANCE_MODE" ro
+set_prop ro.product.profile   "$PROFILE_ID" ro
+set_prop ro.product.preset    "$MODEL_PRESET" ro
+set_prop ro.product.resolution "${MODEL_WIDTH}x${MODEL_HEIGHT}" ro
+set_prop ro.product.dpi       "$MODEL_DPI" ro
+set_prop ro.product.refresh   "$MODEL_REFRESH" ro
+set_prop ro.product.orientation "$MODEL_ORIENTATION" ro
+
+set_prop persist.android_id   "$ANDROID_ID"
+set_prop persist.sys.timezone "$TIMEZONE"
+set_prop persist.sys.locale   "$LOCALE"
+set_prop persist.sys.instance_id "$INSTANCE_ID"
+
+# optional ARM translation hooks (libndk / Houdini) — enabled by tab-enable-arm-translation.sh
+if [ -e "$ROOT/compatibility/enable_arm_translation" ]; then
+  set_prop ro.product.cpu.abilist "armeabi-v7a,arm64-v8a,x86_64" ro
+  set_prop ro.dalvik.vm.isa.arm.enabled "true"
+  set_prop ro.dalvik.vm.isa.arm64.enabled "true"
+else
+  set_prop ro.product.cpu.abilist "x86_64" ro
+fi
+
+# boot completed — must be set last
+set_prop sys.boot_completed "1"
+
+[ -n "${VERBOSE:-}" ] && echo "[prop-injector] instance=$INSTANCE_ID mode=$INSTANCE_MODE preset=$MODEL_PRESET boot_completed=1"
+exit 0

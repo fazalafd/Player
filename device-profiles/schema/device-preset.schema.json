@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://android-player.example/device-profiles/schema/device-preset.schema.json",
+  "title": "Android Player Device Preset",
+  "description": "Verified mobile device profile preset. Mirrors the mobile block of contracts/schemas/instance-config.json (Phase 0 contract) and adds build-identity fields used by the Agent 8 consistency engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "brand", "manufacturer", "model", "device", "product", "board", "android_version", "api_level", "display", "mac_oui", "device_secret"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Preset id; doubles as model_preset in instance config MobileProfile.",
+      "pattern": "^[a-z0-9_-]{1,64}$"
+    },
+    "name": { "type": "string", "description": "Human-readable marketing name." },
+    "brand": { "type": "string", "description": "ro.product.brand value." },
+    "manufacturer": { "type": "string", "description": "ro.product.manufacturer value." },
+    "model": { "type": "string", "description": "ro.product.model value." },
+    "device": { "type": "string", "description": "ro.product.device value." },
+    "product": { "type": "string", "description": "ro.product.name value." },
+    "board": { "type": "string", "description": "ro.product.board value." },
+    "android_version": { "type": "string", "description": "ro.build.version.release value." },
+    "api_level": { "type": "integer", "minimum": 1, "maximum": 50, "description": "ro.build.sdk value." },
+    "build_id": { "type": "string", "description": "Build id segment of ro.build.fingerprint (representative; fingerprint hash segment is regenerated deterministically by the engine)." },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "dpi", "refresh_hz"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 16, "maximum": 7680 },
+        "height": { "type": "integer", "minimum": 16, "maximum": 4320 },
+        "dpi": { "type": "integer", "minimum": 40, "maximum": 640 },
+        "refresh_hz": { "type": "integer", "minimum": 10, "maximum": 240 },
+        "orientation": { "type": "string", "enum": ["portrait", "landscape", "reverse-portrait", "reverse-landscape"] }
+      },
+      "description": "Verified display geometry: resolution, logical density, refresh rate."
+    },
+    "mac_oui": {
+      "type": "string",
+      "pattern": "^([0-9A-Fa-f]{2}:){2}[0-9A-Fa-f]{2}$",
+      "description": "Vendor OUI prefix for the WiFi/BT MAC (first octet is re-masked to locally-administered unicast by the engine)."
+    },
+    "device_secret": {
+      "type": "string",
+      "minLength": 16,
+      "description": "Stable per-device secret mixed into the deterministic identity seed."
+    },
+    "source_notes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Verification sources for resolution/DPI/refresh figures."
+    }
+  }
+}

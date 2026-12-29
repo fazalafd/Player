@@ -1,0 +1,4 @@
+# /dev entries (device nodes preserved into the image):
+#   /dev/ashmem c 10 55   — legacy ashmem compatibility node (memfd_create is
+#                           the modern kernel replacement; node kept so old
+#                           libs that stat(/dev/ashmem) do not fail).
