@@ -52,4 +52,4 @@ Run inside a Tauri window (host-ui uses same daemon gRPC endpoint). GPU bridge s
 
 ## License
 
-\$12,000; per-line attribution: (list authors/credits)
+MIT — see [LICENSE](LICENSE) for details.
